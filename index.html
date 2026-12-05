@@ -99,7 +99,7 @@ label{display:block;font-size:13px;font-weight:600;color:var(--ink);margin:12px 
 <body>
 <header><div class="wrap">
   <div class="top"><div class="logo">空手</div><div><h1>Додзё</h1><small>ЖУРНАЛ УЧЕНИКОВ · KARATE</small></div></div>
-  <nav id="nav"><button data-v="today">Сегодня</button><button data-v="kids">Ученики</button><button data-v="att">Посещаемость</button><button data-v="stat">Статистика</button></nav>
+  <nav id="nav"><button data-v="today">Сегодня</button><button data-v="kids">Ученики</button><button data-v="att">Посещаемость</button><button data-v="stat">Статистика</button><button data-v="jr">Журналы</button></nav>
 </div></header>
 <main><div class="wrap" id="app"></div></main>
 
@@ -111,6 +111,7 @@ label{display:block;font-size:13px;font-weight:600;color:var(--ink);margin:12px 
   <div class="acts"><button class="btn ghost" id="fa" style="margin-right:auto">Аттестация</button><button class="btn ghost" id="cx">Отмена</button><button class="btn" id="ok">Сохранить</button></div>
 </dialog>
 
+<dialog id="jv" style="width:min(900px,96vw)"><h2 id="jt"></h2><div style="max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:8px;background:#fff"><img id="jimg" alt="Журнал" style="width:100%;min-width:720px;display:block"></div><p class="sub" id="jm" style="margin:10px 0 0"></p><div class="acts"><button class="btn ghost" id="jc">Закрыть</button><button class="btn ghost" id="js">Сохранить на устройство</button><button class="btn" id="jh">Отправить</button></div></dialog>
 <dialog id="cf"><p id="cft" style="margin:0;font-size:16px"></p><div class="acts"><button class="btn ghost" id="cfn">Отмена</button><button class="btn" id="cfy">Подтвердить</button></div></dialog>
 <dialog id="rq"></dialog>
 <dialog id="pv"><div id="pr"></div><div class="acts"><button class="btn ghost" id="pc">Закрыть</button><button class="btn" id="pp">Печать</button></div></dialog>
@@ -132,7 +133,7 @@ function seed(){
 let S;try{S=JSON.parse(localStorage.getItem("dojo-v3"))}catch(e){}
 if(!S||!S.kids)S=seed();S.sched=S.sched||[2,4];S.ev=S.ev||{};S.why=S.why||{};
 const save=()=>{try{localStorage.setItem("dojo-v3",JSON.stringify(S))}catch(e){}};
-let cs="",grp="",view="today",month=new Date(now.getFullYear(),now.getMonth(),1),sel=TK,q="",period="all",editId=null;
+let editing=false,cs="",grp="",view="today",month=new Date(now.getFullYear(),now.getMonth(),1),sel=TK,q="",period="all",editId=null;
 
 const groups=()=>[...new Set(S.kids.map(k=>k.group).filter(Boolean))];
 const inG=k=>!grp||k.group==grp;
@@ -182,14 +183,14 @@ function openEv(){const e=S.ev[sel]||{};evs.textContent=ru(sel);evt.value=e.t||"
 const age=d=>{if(!d)return"";const b=new Date(d);let a=now.getFullYear()-b.getFullYear();if(now<new Date(now.getFullYear(),b.getMonth(),b.getDate()))a--;return a;};
 const ru=d=>d?d.split("-").reverse().join("."):"—";
 const plural=(n,a)=>{const m=n%100,l=n%10;return n+" "+(m>10&&m<15?a[2]:l==1?a[0]:l>1&&l<5?a[1]:a[2]);};
-function trDays(){const mk=TK.slice(0,7);return Object.keys(S.days).filter(k=>S.days[k]&&k<=TK&&(period=="all"||k.startsWith(mk))).sort();}
+function trDays(){const mk=TK.slice(0,7);return Object.keys(S.days).filter(k=>S.days[k]&&k<=TK&&(period=="all"||k.startsWith(period))).sort();}
 function stat(k,ds){const v=ds.filter(d=>S.att[d]&&S.att[d][k.id]).length,w=d=>(S.why[d]||{})[k.id],ab=d=>!(S.att[d]&&S.att[d][k.id]),ex=ds.filter(d=>ab(d)&&"bu".includes(w(d)||"-")).length,nn=ds.filter(d=>ab(d)&&w(d)=="n").length,den=ds.length-ex;return{v,ex,nn,den,p:den>0?Math.round(v/den*100):0};}
 const beltChip=b=>`<span class="chip" style="--bc:${BELTS[b][1]}"><i></i>${BELTS[b][0]} пояс</span>`;
 
 function render(){
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==view));
   const a=document.getElementById("app");
-  a.innerHTML=view=="today"?vToday():view=="kids"?vKids():view=="att"?vAtt():vStat();
+  a.innerHTML=view=="today"?vToday():view=="kids"?vKids():view=="att"?vAtt():view=="jr"?vJr():vStat();
 }
 function vKids(){
   const ds=trDays();
@@ -216,8 +217,8 @@ function vAtt(){
     <div class="legend">Красным — дни тренировок. Рамка — сегодня.</div><label>Постоянное расписание</label><div style="display:flex;gap:4px">${[1,2,3,4,5,6,0].map(w=>`<button class="tog ${(S.sched||[]).includes(w)?"on":""}" style="min-width:0;padding:6px 0;flex:1" data-a="sw" data-w="${w}">${["Вс","Пн","Вт","Ср","Чт","Пт","Сб"][w]}</button>`).join("")}</div><button class="btn ghost sm" style="margin-top:10px;width:100%" data-a="fill">Создать тренировки на месяц</button></div>
   <div class="panel"><div class="row" style="margin:0 0 6px"><h2 style="margin:0;font-size:18px">${ru(sel)}</h2><button class="btn ghost sm" data-a="ev">Событие</button>
     <button class="btn ${isT?"ghost":""} sm" data-a="tr">${isT?"Отменить тренировку":"Тренировка была"}</button></div>
-    ${evLine()}${isT?`<div class="row" style="margin:0 0 6px"><span class="meta">Пришли: ${cnt} из ${KS.length}</span><button class="btn ghost sm" data-a="all">Отметить всех</button></div>
-    ${KS.map(k=>`<div class="who"><div><b>${esc(k.name)}</b><br>${beltChip(k.belt)}</div><div style="display:flex;gap:6px;align-items:center">${cur[k.id]?"":`<select class="why" data-id="${k.id}" style="width:auto;padding:8px"><option value="">Причина…</option>${[["b","Болел"],["u","Уважительная"],["n","Без причины"]].map(r=>`<option value="${r[0]}" ${(S.why[sel]||{})[k.id]==r[0]?"selected":""}>${r[1]}</option>`).join("")}</select>`}<button class="tog ${cur[k.id]?"on":""}" data-a="p" data-id="${k.id}">${cur[k.id]?"✓ Был":"Не был"}</button></div></div>`).join("")}`
+    ${evLine()}${isT?`<div class="row" style="margin:0 0 6px"><span class="meta">Пришли: ${cnt} из ${KS.length}</span>${editing?`<button class="btn ghost sm" data-a="all">Отметить всех</button>`:`<button class="btn sm" data-a="eon">Отметить детей</button>`}</div>
+    ${KS.map(k=>`<div class="who"><div><b>${esc(k.name)}</b><br>${beltChip(k.belt)}</div>${!editing?`<span class="pill ${cur[k.id]?"g":(S.why[sel]||{})[k.id]?"y":"r"}">${cur[k.id]?"Был":({b:"Болел",u:"Уважительная",n:"Без причины"})[(S.why[sel]||{})[k.id]]||"Не отмечен"}</span>`:`<div style="display:flex;gap:6px;align-items:center">${cur[k.id]?"":`<select class="why" data-id="${k.id}" style="width:auto;padding:8px"><option value="">Причина…</option>${[["b","Болел"],["u","Уважительная"],["n","Без причины"]].map(r=>`<option value="${r[0]}" ${(S.why[sel]||{})[k.id]==r[0]?"selected":""}>${r[1]}</option>`).join("")}</select>`}<button class="tog ${cur[k.id]?"on":""}" data-a="p" data-id="${k.id}">${cur[k.id]?"✓ Был":"Не был"}</button></div>`}</div>`).join("")}${editing?`<div class="acts"><button class="btn" data-a="eoff">Сохранить</button></div>`:""}`
     :`<div class="empty">В этот день тренировки нет.<br>Нажмите «Тренировка была», чтобы добавить день.</div>`}</div></div>`;
 }
 function vStat(){
@@ -228,7 +229,7 @@ function vStat(){
  const last=ds.slice(-12);
  const bars=last.map(d=>{const c=ks.filter(k=>S.att[d]&&S.att[d][k.id]).length,p=n?Math.round(c/n*100):0;return `<div class="bc" title="${ru(d)}: ${c} из ${n}"><span class="meta">${c}</span><div style="height:${p}%"></div><span class="meta">${d.slice(8)}.${d.slice(5,7)}</span></div>`;}).join("");
  return `<h2>Статистика</h2><p class="sub">Посещаемость, пропуски и активность учеников</p>
- <div class="bar"><select id="per" style="max-width:200px"><option value="all" ${period=="all"?"selected":""}>За всё время</option><option value="month" ${period=="month"?"selected":""}>Текущий месяц</option></select>${groups().length?`<select id="gs" style="max-width:200px"><option value="">Все группы</option>${groups().map(g=>`<option ${g==grp?"selected":""}>${esc(g)}</option>`).join("")}</select>`:""}<span style="flex:1"></span><button class="btn ghost" data-a="rp">Отчёт для Excel</button><button class="btn ghost" data-a="jr">Печать журнала</button></div>
+ <div class="bar"><select id="per" style="max-width:230px"><option value="all" ${period=="all"?"selected":""}>За всё время</option>${monthsList().map(m=>`<option value="${m}" ${period==m?"selected":""}>${mLabel(m)}</option>`).join("")}</select>${groups().length?`<select id="gs" style="max-width:200px"><option value="">Все группы</option>${groups().map(g=>`<option ${g==grp?"selected":""}>${esc(g)}</option>`).join("")}</select>`:""}<span style="flex:1"></span><button class="btn ghost" data-a="rp">Отчёт для Excel</button><button class="btn ghost" data-a="jr">Журнал PDF</button></div>
  <div class="kpis"><div class="kpi"><b>${ds.length}</b><span>Тренировок проведено</span></div><div class="kpi"><b>${den?pc+"%":"—"}</b><span>Общая посещаемость</span></div><div class="kpi"><b>${ds.length?(pres/ds.length).toFixed(1):"—"}</b><span>Приходит на тренировку (из ${n})</span></div><div class="kpi"><b>${sum("nn")}</b><span>Пропусков без причины</span></div></div>
  <div class="two" style="margin-bottom:16px"><div class="panel"><b>Явка на последних тренировках</b><div class="meta" style="margin-bottom:12px">Сколько учеников пришло</div>${last.length?`<div class="bars">${bars}</div>`:`<div class="empty">Нет данных</div>`}</div>
  <div class="panel"><b>Уровень посещаемости</b><div class="meta" style="margin-bottom:14px">Количество учеников</div>${seg.map(g=>{const c=rows.filter(r=>r.den>0&&g[1](r)).length;return `<div style="margin-bottom:14px"><div class="row" style="margin:0 0 6px"><span>${g[0]}</span><b>${c}</b></div><div class="mini"><b style="width:${n?c/n*100:0}%;background:${g[2]}"></b></div></div>`}).join("")}</div></div>
@@ -249,7 +250,7 @@ document.getElementById("ok").onclick=()=>{
   if(old)Object.assign(old,o);else S.kids.push({id:S.next++,...o});
   save();dlg.close();render();};
 
-document.getElementById("nav").onclick=e=>{const b=e.target.closest("button");if(b){view=b.dataset.v;if(view=="today")sel=TK;render();}};
+document.getElementById("nav").onclick=e=>{const b=e.target.closest("button");if(b){view=b.dataset.v;editing=false;if(view=="today")sel=TK;render();}};
 document.getElementById("app").addEventListener("input",e=>{if(e.target.id=="q"){q=e.target.value;const p=e.target.selectionStart;render();const i=document.getElementById("q");i.focus();i.setSelectionRange(p,p);}});
 document.getElementById("app").addEventListener("change",e=>{if(e.target.id=="per"){period=e.target.value;render();}if(e.target.id=="gs"){grp=e.target.value;render();}if(e.target.id=="cs"){cs=e.target.value;render();}if(e.target.classList.contains("why")){const w=S.why[sel]=S.why[sel]||{};if(e.target.value)w[e.target.dataset.id]=e.target.value;else delete w[e.target.dataset.id];save();render();}});
 document.getElementById("app").addEventListener("click",e=>{
@@ -257,14 +258,14 @@ document.getElementById("app").addEventListener("click",e=>{
   if(a=="add")return openForm(null);
   if(a=="edit")return openForm(id);
   if(a=="del"){return ask("Удалить ученика?",()=>{S.kids=S.kids.filter(k=>k.id!=id);for(const d in S.att)delete S.att[d][id];save();render();});}
-  if(a=="ev")return openEv();if(a=="rq")return openReq(id);if(a=="jr")return printDoc("j");
-  if(a=="goatt"){view="att";sel=TK;month=new Date(now.getFullYear(),now.getMonth(),1);}
+  if(a=="ev")return openEv();if(a=="rq")return openReq(id);if(a=="jr")return openJ(period=="all"?TK.slice(0,7):period);if(a=="oj")return openJ(b.dataset.m);if(a=="eon")editing=true;if(a=="eoff"){editing=false;save();}
+  if(a=="goatt"){view="att";sel=TK;editing=false;month=new Date(now.getFullYear(),now.getMonth(),1);}
   if(a=="bk")return openData("b");if(a=="rp")return openData("r");
   if(a=="sw"){const w=+b.dataset.w;S.sched=S.sched||[];S.sched=S.sched.includes(w)?S.sched.filter(x=>x!=w):[...S.sched,w];save();}
   if(a=="fill"){const y=month.getFullYear(),m=month.getMonth();for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const dt=new Date(y,m,d),k=fmt(dt);if((S.sched||[]).includes(dt.getDay())&&!S.days[k]&&!(S.ev[k]&&S.ev[k].t=="o")){S.days[k]=1;S.att[k]=S.att[k]||{};}}save();}
   if(a=="pm")month=new Date(month.getFullYear(),month.getMonth()-1,1);
   if(a=="nm")month=new Date(month.getFullYear(),month.getMonth()+1,1);
-  if(a=="day")sel=b.dataset.k;
+  if(a=="day"){sel=b.dataset.k;editing=false;}
   if(a=="tr"){if(S.days[sel]){const d=sel;return ask("Убрать тренировку и отметки посещаемости за "+ru(d)+"?",()=>{delete S.days[d];delete S.att[d];delete S.why[d];save();render();});}S.days[sel]=1;S.att[sel]=S.att[sel]||{};save();}
   if(a=="p"){const c=S.att[sel]=S.att[sel]||{};if(c[id])delete c[id];else{c[id]=1;if(S.why[sel])delete S.why[sel][id];}save();}
   if(a=="all"){const c=S.att[sel]=S.att[sel]||{};const KS=S.kids.filter(inG),full=KS.every(k=>c[k.id]);KS.forEach(k=>{if(full)delete c[k.id];else c[k.id]=1;});save();}
@@ -277,6 +278,50 @@ evk.onclick=()=>{S.ev[sel]={t:evt.value,n:evn.value.trim()};if(evt.value=="o"){d
 rq.onclick=e=>{const k=S.kids.find(x=>x.id==rid),t=e.target;if(t.dataset.i!==undefined){k.done=k.done||[];k.done[+t.dataset.i]=t.checked;save();openReq(rid);render();return;}
  if(t.dataset.r=="x")rq.close();if(t.dataset.r=="g"){rq.close();printDoc("g",k);}
  if(t.dataset.r=="p"){k.belt++;k.bdate=TK;k.hist=k.hist||[];k.hist.push({belt:k.belt,date:TK});k.done=[];save();rq.close();render();printDoc("c",k);}};
+
+function mLabel(m){const t=MON[+m.slice(5)-1];return t[0].toUpperCase()+t.slice(1)+" "+m.slice(0,4);}
+function monthsList(){return [...new Set([TK.slice(0,7),...Object.keys(S.days).filter(k=>S.days[k]&&k<=TK).map(k=>k.slice(0,7))])].sort().reverse();}
+function jDays(m){return Object.keys(S.days).filter(d=>S.days[d]&&d.startsWith(m)&&d<=TK).sort();}
+function vJr(){return `<h2>Журналы посещаемости</h2><p class="sub">Журнал за каждый месяц в формате PDF: смотрите в приложении, сохраняйте или отправляйте.</p>${gbar()}<div class="panel">${monthsList().map(m=>{const ds=jDays(m),ks=S.kids.filter(inG),st=ks.map(k=>stat(k,ds)),v=st.reduce((t,x)=>t+x.v,0),dn=st.reduce((t,x)=>t+x.den,0);return `<div class="who"><div><b>${mLabel(m)}</b><div class="meta">${plural(ds.length,["тренировка","тренировки","тренировок"])} · посещаемость ${dn?Math.round(v/dn*100)+"%":"—"}</div></div><button class="btn sm" data-a="oj" data-m="${m}">Открыть PDF</button></div>`}).join("")}</div>`;}
+function drawJ(mk){
+ const ds=jDays(mk),ks=S.kids.filter(inG),W=1654,M=60,nameW=430,totW=110,rowH=56,hdrH=84,top=170,n=Math.max(ds.length,1),colW=Math.min(110,(W-2*M-nameW-2*totW)/n),tw=nameW+colW*n+2*totW,H=top+hdrH+ks.length*rowH+170;
+ const cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d"),x0=M,tx=x0+nameW+colW*n,F=(w,z)=>g.font=w+" "+z+"px sans-serif";
+ g.fillStyle="#fff";g.fillRect(0,0,W,H);g.fillStyle="#000";g.textBaseline="middle";g.textAlign="left";
+ F(700,46);g.fillText("Журнал посещаемости",M,70);F(500,30);g.fillText(mLabel(mk)+" · "+(grp||"все группы")+" · Додзё",M,120);
+ g.fillStyle="#eef0f3";g.fillRect(x0,top,tw,hdrH);g.fillStyle="#000";F(700,24);g.fillText("Ученик",x0+14,top+hdrH/2);g.textAlign="center";
+ ds.forEach((d,i)=>{const cx=x0+nameW+colW*i+colW/2;F(700,26);g.fillText(String(+d.slice(8)),cx,top+30);F(500,20);g.fillText(["Вс","Пн","Вт","Ср","Чт","Пт","Сб"][new Date(d+"T12:00:00").getDay()],cx,top+60);});
+ F(700,22);g.fillText("Было",tx+totW/2,top+hdrH/2);g.fillText("%",tx+totW*1.5,top+hdrH/2);
+ ks.forEach((k,r)=>{const y=top+hdrH+r*rowH,c=y+rowH/2;if(r%2){g.fillStyle="#f8f9fb";g.fillRect(x0,y,tw,rowH);}
+  g.fillStyle="#000";g.textAlign="left";F(500,26);let b=k.name.split(" ").slice(0,2).join(" "),t=b;while(g.measureText(t).width>nameW-24&&b.length>3){b=b.slice(0,-1);t=b+"…";}g.fillText(t,x0+14,c);g.textAlign="center";
+  ds.forEach((d,i)=>{const pr=S.att[d]&&S.att[d][k.id],w=(S.why[d]||{})[k.id];g.fillStyle=pr?"#067647":w=="n"?"#b3261e":"#000";F(700,28);g.fillText(pr?"+":({b:"Б",u:"У",n:"Н"})[w]||"",x0+nameW+colW*i+colW/2,c);});
+  const s2=stat(k,ds);g.fillStyle="#000";F(600,26);g.fillText(String(s2.v),tx+totW/2,c);g.fillText(s2.den>0?s2.p+"%":"—",tx+totW*1.5,c);});
+ g.strokeStyle="#777";g.lineWidth=1.5;g.strokeRect(x0,top,tw,hdrH+ks.length*rowH);g.beginPath();
+ for(let r=0;r<=ks.length;r++){const y=top+hdrH+r*rowH;g.moveTo(x0,y);g.lineTo(x0+tw,y);}
+ [nameW,...ds.map((_,i)=>nameW+colW*(i+1)),nameW+colW*n+totW].forEach(o=>{g.moveTo(x0+o,top);g.lineTo(x0+o,top+hdrH+ks.length*rowH);});g.stroke();
+ const ly=top+hdrH+ks.length*rowH+50;g.fillStyle="#000";g.textAlign="left";F(500,24);
+ g.fillText(ds.length?"+ был    Б болел    У уважительная причина    Н без причины    % — без учёта болезни и уважительных причин":"В этом месяце тренировок нет",M,ly);
+ g.fillText("Сформировано: "+ru(TK),M,ly+44);return cv;}
+function mkPdf(cv){const bin=atob(cv.toDataURL("image/jpeg",.92).split(",")[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+ const W=595.28,H=+(W*cv.height/cv.width).toFixed(2),parts=[],offs=[],en=new TextEncoder();let len=0;
+ const push=x=>{const b=typeof x=="string"?en.encode(x):x;parts.push(b);len+=b.length;},obj=(i,f)=>{offs[i]=len;push(i+" 0 obj\n");f();push("\nendobj\n");};
+ push("%PDF-1.4\n");obj(1,()=>push("<</Type/Catalog/Pages 2 0 R>>"));obj(2,()=>push("<</Type/Pages/Kids[3 0 R]/Count 1>>"));
+ obj(3,()=>push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R>>`));
+ obj(4,()=>{push(`<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${u.length}>>\nstream\n`);push(u);push("\nendstream");});
+ const c=`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;obj(5,()=>push(`<</Length ${c.length}>>\nstream\n${c}\nendstream`));
+ const x=len;push("xref\n0 6\n0000000000 65535 f \n");for(let i=1;i<=5;i++)push(String(offs[i]).padStart(10,"0")+" 00000 n \n");push(`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+ const o=new Uint8Array(len);let p=0;parts.forEach(b=>{o.set(b,p);p+=b.length;});return o;}
+const b64=u=>{let t="";for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(t);};
+let curJ=null;
+function openJ(mk){const cv=drawJ(mk);curJ={name:"zhurnal-"+mk+".pdf",pdf:mkPdf(cv)};jimg.src=cv.toDataURL("image/jpeg",.9);jt.textContent="Журнал — "+mLabel(mk);jm.textContent="";if(!jv.open)jv.showModal();}
+function jDl(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([curJ.pdf],{type:"application/pdf"}));a.download=curJ.name;document.body.appendChild(a);a.click();a.remove();jm.textContent="Файл загружен: "+curJ.name;}
+jc.onclick=()=>jv.close();
+jh.onclick=async()=>{const C=window.Capacitor&&Capacitor.Plugins;try{
+ if(C&&C.Filesystem&&C.Share){const w=await C.Filesystem.writeFile({path:curJ.name,data:b64(curJ.pdf),directory:"CACHE"});await C.Share.share({title:curJ.name,url:w.uri,dialogTitle:"Отправить журнал"});return;}
+ const f=new File([curJ.pdf],curJ.name,{type:"application/pdf"});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:curJ.name});return;}jDl();
+}catch(e){if(!/cancel|abort/i.test((e&&(e.message||e.name))||""))jm.textContent="Не удалось отправить: "+((e&&e.message)||e);}};
+js.onclick=async()=>{const C=window.Capacitor&&Capacitor.Plugins;try{
+ if(C&&C.Filesystem){try{await C.Filesystem.requestPermissions();}catch(_){}await C.Filesystem.writeFile({path:curJ.name,data:b64(curJ.pdf),directory:"DOCUMENTS",recursive:true});jm.textContent="Сохранено в папку «Документы»: "+curJ.name;return;}
+ jDl();}catch(e){jm.textContent="Не удалось сохранить напрямую. Нажмите «Отправить» и выберите «Файлы» или «Диск».";}};
 let cb=null;function ask(t,f){cft.textContent=t;cb=f;cf.showModal();}
 cfy.onclick=()=>{cf.close();if(cb)cb();};cfn.onclick=()=>cf.close();
 fa.onclick=()=>{if(editId){dlg.close();openReq(editId);}};
